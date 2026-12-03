@@ -1,4 +1,5 @@
 mod day01_dusty_shed;
+mod day02_fulminating_farmland;
 
 use std::{fmt::Display, path::PathBuf};
 
@@ -10,11 +11,13 @@ enum Part {
     Second,
 }
 
-impl TryFrom<String> for Day {
+impl TryFrom<String> for Part {
     type Error = &'static str;
+
     fn try_from(value: String) -> Result<Self, Self::Error> {
         match value.as_str() {
-            "1" => Ok(Self::First(day01_dusty_shed::Puzzle)),
+            "first" => Ok(Self::First),
+            "second" => Ok(Self::Second),
             _ => Err(USAGE),
         }
     }
@@ -32,15 +35,15 @@ impl Display for Part {
 #[derive(Debug)]
 enum Day {
     First(day01_dusty_shed::Puzzle),
+    Second(day02_fulminating_farmland::Puzzle),
 }
 
-impl TryFrom<String> for Part {
+impl TryFrom<String> for Day {
     type Error = &'static str;
-
     fn try_from(value: String) -> Result<Self, Self::Error> {
         match value.as_str() {
-            "first" => Ok(Self::First),
-            "second" => Ok(Self::Second),
+            "1" => Ok(Self::First(day01_dusty_shed::Puzzle {})),
+            "2" => Ok(Self::Second(day02_fulminating_farmland::Puzzle {})),
             _ => Err(USAGE),
         }
     }
@@ -50,6 +53,7 @@ impl Display for Day {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::First(_) => write!(f, "1st"),
+            Self::Second(_) => write!(f, "2nd"),
         }
     }
 }
@@ -86,12 +90,14 @@ impl Solvable for Day {
     fn first(&self, input: &str) -> Result<i64, String> {
         match self {
             Self::First(p) => p.first(input),
+            Self::Second(p) => p.first(input),
         }
     }
 
     fn second(&self, input: &str) -> Result<i64, String> {
         match self {
             Self::First(p) => p.second(input),
+            Self::Second(p) => p.second(input),
         }
     }
 }
