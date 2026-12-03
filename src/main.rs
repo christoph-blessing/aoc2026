@@ -1,5 +1,6 @@
 mod day01_dusty_shed;
 mod day02_fulminating_farmland;
+mod day03_foggy_forest;
 
 use std::{fmt::Display, path::PathBuf};
 
@@ -36,6 +37,7 @@ impl Display for Part {
 enum Day {
     First(day01_dusty_shed::Puzzle),
     Second(day02_fulminating_farmland::Puzzle),
+    Third(day03_foggy_forest::Puzzle),
 }
 
 impl TryFrom<String> for Day {
@@ -44,6 +46,7 @@ impl TryFrom<String> for Day {
         match value.as_str() {
             "1" => Ok(Self::First(day01_dusty_shed::Puzzle {})),
             "2" => Ok(Self::Second(day02_fulminating_farmland::Puzzle {})),
+            "3" => Ok(Self::Third(day03_foggy_forest::Puzzle {})),
             _ => Err(USAGE),
         }
     }
@@ -54,6 +57,7 @@ impl Display for Day {
         match self {
             Self::First(_) => write!(f, "1st"),
             Self::Second(_) => write!(f, "2nd"),
+            Self::Third(_) => write!(f, "3rd"),
         }
     }
 }
@@ -91,6 +95,7 @@ impl Solvable for Day {
         match self {
             Self::First(p) => p.first(input),
             Self::Second(p) => p.first(input),
+            Self::Third(p) => p.first(input),
         }
     }
 
@@ -98,6 +103,7 @@ impl Solvable for Day {
         match self {
             Self::First(p) => p.second(input),
             Self::Second(p) => p.second(input),
+            Self::Third(p) => p.second(input),
         }
     }
 }
