@@ -1,6 +1,7 @@
 mod day01_dusty_shed;
 mod day02_fulminating_farmland;
 mod day03_foggy_forest;
+mod day04_perilous_pier;
 
 use std::{fmt::Display, path::PathBuf};
 
@@ -38,6 +39,7 @@ enum Day {
     First(day01_dusty_shed::Puzzle),
     Second(day02_fulminating_farmland::Puzzle),
     Third(day03_foggy_forest::Puzzle),
+    Fourth(day04_perilous_pier::Puzzle),
 }
 
 impl TryFrom<String> for Day {
@@ -47,6 +49,7 @@ impl TryFrom<String> for Day {
             "1" => Ok(Self::First(day01_dusty_shed::Puzzle {})),
             "2" => Ok(Self::Second(day02_fulminating_farmland::Puzzle {})),
             "3" => Ok(Self::Third(day03_foggy_forest::Puzzle {})),
+            "4" => Ok(Self::Fourth(day04_perilous_pier::Puzzle {})),
             _ => Err(USAGE),
         }
     }
@@ -58,6 +61,7 @@ impl Display for Day {
             Self::First(_) => write!(f, "1st"),
             Self::Second(_) => write!(f, "2nd"),
             Self::Third(_) => write!(f, "3rd"),
+            Self::Fourth(_) => write!(f, "4th"),
         }
     }
 }
@@ -96,6 +100,7 @@ impl Solvable for Day {
             Self::First(p) => p.first(input),
             Self::Second(p) => p.first(input),
             Self::Third(p) => p.first(input),
+            Self::Fourth(p) => p.first(input),
         }
     }
 
@@ -104,6 +109,7 @@ impl Solvable for Day {
             Self::First(p) => p.second(input),
             Self::Second(p) => p.second(input),
             Self::Third(p) => p.second(input),
+            Self::Fourth(p) => p.second(input),
         }
     }
 }
