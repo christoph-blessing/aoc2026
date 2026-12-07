@@ -1,6 +1,49 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::Solvable;
+
+fn shortest_path(
+    lights: &HashMap<usize, HashSet<usize>>,
+    origin: usize,
+    target: usize,
+) -> Result<Vec<usize>, String> {
+    let mut visited = HashSet::from([origin]);
+    let mut queue = VecDeque::from([origin]);
+    let mut parents = HashMap::from([(origin, None)]);
+    while let Some(current) = queue.pop_front() {
+        for connected in lights
+            .get(&current)
+            .ok_or(format!("unknown light {current}"))?
+        {
+            if !visited.contains(connected) {
+                visited.insert(*connected);
+                parents.insert(*connected, Some(current));
+                queue.push_back(*connected);
+            }
+            if *connected == target {
+                break;
+            }
+        }
+    }
+    if !parents.contains_key(&target) {
+        return Err(format!("failed to find target {target}"));
+    }
+    let mut current = target;
+    let mut path = Vec::from([current]);
+    while let Some(parent) = parents
+        .get(&current)
+        .ok_or(format!("unknown light {current}"))?
+    {
+        current = *parent;
+        path.push(current);
+    }
+    path.reverse();
+    Ok(path)
+}
+
+fn midpoint(path: Vec<usize>) -> Option<usize> {
+    path.get(path.len() / 2).copied()
+}
 
 #[derive(Debug)]
 pub(crate) struct Puzzle;
@@ -41,16 +84,35 @@ impl Solvable for Puzzle {
                 .or_insert(HashSet::new())
                 .extend(connections);
         }
-        for (light, connections) in lights {
-            if connections.len() == 2 {
-                println!("{light:?}");
-            }
-        }
 
-        todo!()
+        let corners: Vec<usize> = lights
+            .iter()
+            .filter(|(_, connections)| connections.len() == 2)
+            .map(|(light, _)| *light)
+            .collect();
+        let [first, second, third, fourth]: [usize; 4] = corners
+            .try_into()
+            .map_err(|v: Vec<usize>| format!("expected 4 corners, got {}", v.len()))?;
+
+        let first_to_second = shortest_path(&lights, first, second)?;
+        let first_to_third = shortest_path(&lights, first, third)?;
+        let (first_parallel, second_parallel) = if first_to_second.len() == first_to_third.len() {
+            (first_to_second, shortest_path(&lights, third, fourth)?)
+        } else if first_to_second.len() > first_to_third.len() {
+            (first_to_third, shortest_path(&lights, fourth, second)?)
+        } else {
+            (first_to_second, shortest_path(&lights, fourth, third)?)
+        };
+        let first_midpoint =
+            midpoint(first_parallel).ok_or("path from first to second corner is empty")?;
+        let second_midpoint =
+            midpoint(second_parallel).ok_or("path from third to fourth corner is empty")?;
+        let midline = shortest_path(&lights, first_midpoint, second_midpoint)?;
+        let center = midpoint(midline).ok_or("path between midpoints is empty")?;
+        Ok(center as i64)
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
+    fn second(&self, _input: &str) -> Result<i64, String> {
         todo!()
     }
 }
