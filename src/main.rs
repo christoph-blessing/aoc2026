@@ -144,7 +144,10 @@ fn main() {
     let answer = match args.day.solve(args.part, &input) {
         Ok(answer) => answer,
         Err(error) => {
-            eprintln!("failed to solve day {:?}: {error}", args.part);
+            eprintln!(
+                "failed to solve the {} part of the {} day: {error}",
+                args.part, args.day
+            );
             std::process::exit(1);
         }
     };
