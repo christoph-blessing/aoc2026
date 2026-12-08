@@ -4,6 +4,7 @@ mod day03_foggy_forest;
 mod day04_perilous_pier;
 mod day05_rhytmic_factory;
 mod day06_obscured_airfield;
+mod day07_lava_flows;
 
 use std::{fmt::Display, path::PathBuf};
 
@@ -44,6 +45,7 @@ enum Day {
     Fourth(day04_perilous_pier::Puzzle),
     Fifth(day05_rhytmic_factory::Puzzle),
     Sixth(day06_obscured_airfield::Puzzle),
+    Seventh(day07_lava_flows::Puzzle),
 }
 
 impl TryFrom<String> for Day {
@@ -56,6 +58,7 @@ impl TryFrom<String> for Day {
             "4" => Ok(Self::Fourth(day04_perilous_pier::Puzzle {})),
             "5" => Ok(Self::Fifth(day05_rhytmic_factory::Puzzle {})),
             "6" => Ok(Self::Sixth(day06_obscured_airfield::Puzzle {})),
+            "7" => Ok(Self::Seventh(day07_lava_flows::Puzzle {})),
             _ => Err(USAGE),
         }
     }
@@ -70,6 +73,7 @@ impl Display for Day {
             Self::Fourth(_) => write!(f, "4th"),
             Self::Fifth(_) => write!(f, "5th"),
             Self::Sixth(_) => write!(f, "6th"),
+            Self::Seventh(_) => write!(f, "7th"),
         }
     }
 }
@@ -111,6 +115,7 @@ impl Solvable for Day {
             Self::Fourth(p) => p.first(input),
             Self::Fifth(p) => p.first(input),
             Self::Sixth(p) => p.first(input),
+            Self::Seventh(p) => p.first(input),
         }
     }
 
@@ -122,6 +127,7 @@ impl Solvable for Day {
             Self::Fourth(p) => p.second(input),
             Self::Fifth(p) => p.second(input),
             Self::Sixth(p) => p.second(input),
+            Self::Seventh(p) => p.second(input),
         }
     }
 }
