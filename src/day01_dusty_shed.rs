@@ -52,21 +52,21 @@ fn pop(
 pub struct Puzzle;
 
 impl Solvable for Puzzle {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         let mut counts = count_crates(input);
         let first = pop(&mut counts, larger_than)?;
         let second = pop(&mut counts, larger_than)?;
         let third = pop(&mut counts, larger_than)?;
 
-        Ok(first * second * third)
+        Ok((first * second * third).to_string())
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
+    fn second(&self, input: &str) -> Result<String, String> {
         let mut counts = count_crates(input);
         let first = pop(&mut counts, less_than)?;
         let second = pop(&mut counts, less_than)?;
         let third = pop(&mut counts, less_than)?;
 
-        Ok(first * second * third)
+        Ok((first * second * third).to_string())
     }
 }

@@ -44,7 +44,7 @@ impl Waypoint {
 pub struct Puzzle;
 
 impl Solvable for Puzzle {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         let mut position = Waypoint::Red;
         let mut travelled = 0;
         for destination_result in input.chars().map(Waypoint::try_from) {
@@ -59,10 +59,10 @@ impl Solvable for Puzzle {
             position = destination;
         }
 
-        Ok(travelled)
+        Ok(travelled.to_string())
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
+    fn second(&self, input: &str) -> Result<String, String> {
         let mut counts: HashMap<Waypoint, i64> = HashMap::new();
         for waypoint_result in input.chars().map(Waypoint::try_from) {
             let waypoint = waypoint_result?;
@@ -73,6 +73,6 @@ impl Solvable for Puzzle {
         for (_, count) in counts {
             travelled += (count - 1) * 6 + 5;
         }
-        Ok(travelled)
+        Ok(travelled.to_string())
     }
 }

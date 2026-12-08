@@ -133,17 +133,17 @@ impl Barcode {
 pub(crate) struct Puzzle;
 
 impl Solvable for Puzzle {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         let instruction_count: Result<usize, String> = input
             .split('\n')
             .map(|raw| Barcode::try_from(raw).map(|barcode| barcode.instruction_count()))
             .sum();
-        instruction_count.and_then(|count| {
-            i64::try_from(count).map_err(|error| format!("failed to convert to i64: {error}"))
-        })
+        instruction_count.map(|count| count.to_string())
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
-        Ok(Barcode::try_from(input.replace("\n", "").as_str())?.instruction_count() as i64)
+    fn second(&self, input: &str) -> Result<String, String> {
+        Ok(Barcode::try_from(input.replace("\n", "").as_str())?
+            .instruction_count()
+            .to_string())
     }
 }

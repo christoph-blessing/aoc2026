@@ -92,9 +92,9 @@ fn parse_args() -> Result<Args, &'static str> {
 }
 
 trait Solvable {
-    fn first(&self, input: &str) -> Result<i64, String>;
-    fn second(&self, input: &str) -> Result<i64, String>;
-    fn solve(&self, part: Part, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String>;
+    fn second(&self, input: &str) -> Result<String, String>;
+    fn solve(&self, part: Part, input: &str) -> Result<String, String> {
         match part {
             Part::First => self.first(input),
             Part::Second => self.second(input),
@@ -103,7 +103,7 @@ trait Solvable {
 }
 
 impl Solvable for Day {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         match self {
             Self::First(p) => p.first(input),
             Self::Second(p) => p.first(input),
@@ -114,7 +114,7 @@ impl Solvable for Day {
         }
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
+    fn second(&self, input: &str) -> Result<String, String> {
         match self {
             Self::First(p) => p.second(input),
             Self::Second(p) => p.second(input),

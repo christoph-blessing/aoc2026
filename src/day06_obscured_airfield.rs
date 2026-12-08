@@ -49,7 +49,7 @@ fn midpoint(path: Vec<usize>) -> Option<usize> {
 pub(crate) struct Puzzle;
 
 impl Solvable for Puzzle {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         let mut lights = input
             .split("\n")
             .map(|raw| {
@@ -109,10 +109,10 @@ impl Solvable for Puzzle {
             midpoint(second_parallel).ok_or("path from third to fourth corner is empty")?;
         let midline = shortest_path(&lights, first_midpoint, second_midpoint)?;
         let center = midpoint(midline).ok_or("path between midpoints is empty")?;
-        Ok(center as i64)
+        Ok(center.to_string())
     }
 
-    fn second(&self, _input: &str) -> Result<i64, String> {
+    fn second(&self, _input: &str) -> Result<String, String> {
         todo!()
     }
 }

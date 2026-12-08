@@ -174,7 +174,7 @@ fn obtainable(buttons: &[Button]) -> Result<Vec<usize>, String> {
 pub(crate) struct Puzzle;
 
 impl Solvable for Puzzle {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         let buttons = input
             .split(" ")
             .map(Button::try_from)
@@ -189,10 +189,10 @@ impl Solvable for Puzzle {
                 }
             }
         }
-        Ok(numbers.into_iter().sum::<usize>() as i64)
+        Ok(numbers.into_iter().sum::<usize>().to_string())
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
+    fn second(&self, input: &str) -> Result<String, String> {
         let buttons = input
             .split(" ")
             .map(Button::try_from)
@@ -200,6 +200,6 @@ impl Solvable for Puzzle {
         let numbers = obtainable(&buttons)?
             .into_iter()
             .collect::<HashSet<usize>>();
-        Ok(numbers.into_iter().sum::<usize>() as i64)
+        Ok(numbers.into_iter().sum::<usize>().to_string())
     }
 }

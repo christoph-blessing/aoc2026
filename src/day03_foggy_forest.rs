@@ -178,13 +178,13 @@ fn find_aligned_squares(map: &Map) -> usize {
 pub struct Puzzle;
 
 impl Solvable for Puzzle {
-    fn first(&self, input: &str) -> Result<i64, String> {
+    fn first(&self, input: &str) -> Result<String, String> {
         let map = Map::try_from(input)?;
-        Ok(find_aligned_squares(&map) as i64)
+        Ok(find_aligned_squares(&map).to_string())
     }
 
-    fn second(&self, input: &str) -> Result<i64, String> {
+    fn second(&self, input: &str) -> Result<String, String> {
         let map = Map::try_from(input)?;
-        Ok(find_squares(&map) as i64)
+        Ok(find_squares(&map).to_string())
     }
 }
