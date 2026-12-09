@@ -6,6 +6,7 @@ mod day05_rhytmic_factory;
 mod day06_obscured_airfield;
 mod day07_lava_flows;
 mod day08_word_pass;
+mod day09_peaceful_parlor;
 
 use std::{fmt::Display, path::PathBuf};
 
@@ -48,6 +49,7 @@ enum Day {
     Sixth(day06_obscured_airfield::Puzzle),
     Seventh(day07_lava_flows::Puzzle),
     Eighth(day08_word_pass::Puzzle),
+    Ninth(day09_peaceful_parlor::Puzzle),
 }
 
 impl TryFrom<String> for Day {
@@ -62,6 +64,7 @@ impl TryFrom<String> for Day {
             "6" => Ok(Self::Sixth(day06_obscured_airfield::Puzzle {})),
             "7" => Ok(Self::Seventh(day07_lava_flows::Puzzle {})),
             "8" => Ok(Self::Eighth(day08_word_pass::Puzzle {})),
+            "9" => Ok(Self::Ninth(day09_peaceful_parlor::Puzzle {})),
             _ => Err(USAGE),
         }
     }
@@ -78,6 +81,7 @@ impl Display for Day {
             Self::Sixth(_) => write!(f, "6th"),
             Self::Seventh(_) => write!(f, "7th"),
             Self::Eighth(_) => write!(f, "8th"),
+            Self::Ninth(_) => write!(f, "9th"),
         }
     }
 }
@@ -121,6 +125,7 @@ impl Solvable for Day {
             Self::Sixth(p) => p.first(input),
             Self::Seventh(p) => p.first(input),
             Self::Eighth(p) => p.first(input),
+            Self::Ninth(p) => p.first(input),
         }
     }
 
@@ -134,6 +139,7 @@ impl Solvable for Day {
             Self::Sixth(p) => p.second(input),
             Self::Seventh(p) => p.second(input),
             Self::Eighth(p) => p.second(input),
+            Self::Ninth(p) => p.second(input),
         }
     }
 }
