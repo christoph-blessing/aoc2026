@@ -408,3 +408,16 @@ impl Solvable for Puzzle {
         todo!()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Puzzle, Solvable};
+
+    #[test]
+    fn part1_answer_is_correct() {
+        let input = std::fs::read_to_string("inputs/day09/input.txt").unwrap();
+        let answer = std::fs::read_to_string("inputs/day09/part1.txt").unwrap();
+        let puzzle = Puzzle {};
+        assert_eq!(puzzle.first(input.trim()), Ok(answer.trim().to_string()))
+    }
+}
