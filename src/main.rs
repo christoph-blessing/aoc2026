@@ -8,6 +8,7 @@ mod day07_lava_flows;
 mod day08_word_pass;
 mod day09_peaceful_parlor;
 mod day10_icy_expanse;
+mod day11_sprawling_warehouse;
 
 use std::{fmt::Display, path::PathBuf};
 
@@ -52,6 +53,7 @@ enum Day {
     Eighth(day08_word_pass::Puzzle),
     Ninth(day09_peaceful_parlor::Puzzle),
     Tenth(day10_icy_expanse::Puzzle),
+    Eleventh(day11_sprawling_warehouse::Puzzle),
 }
 
 impl TryFrom<String> for Day {
@@ -68,6 +70,7 @@ impl TryFrom<String> for Day {
             "8" => Ok(Self::Eighth(day08_word_pass::Puzzle {})),
             "9" => Ok(Self::Ninth(day09_peaceful_parlor::Puzzle {})),
             "10" => Ok(Self::Tenth(day10_icy_expanse::Puzzle {})),
+            "11" => Ok(Self::Eleventh(day11_sprawling_warehouse::Puzzle {})),
             _ => Err(USAGE),
         }
     }
@@ -86,6 +89,7 @@ impl Display for Day {
             Self::Eighth(_) => write!(f, "8th"),
             Self::Ninth(_) => write!(f, "9th"),
             Self::Tenth(_) => write!(f, "10th"),
+            Self::Eleventh(_) => write!(f, "11th"),
         }
     }
 }
@@ -131,6 +135,7 @@ impl Solvable for Day {
             Self::Eighth(p) => p.first(input),
             Self::Ninth(p) => p.first(input),
             Self::Tenth(p) => p.first(input),
+            Self::Eleventh(p) => p.first(input),
         }
     }
 
@@ -146,6 +151,7 @@ impl Solvable for Day {
             Self::Eighth(p) => p.second(input),
             Self::Ninth(p) => p.second(input),
             Self::Tenth(p) => p.second(input),
+            Self::Eleventh(p) => p.second(input),
         }
     }
 }
