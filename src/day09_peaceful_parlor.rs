@@ -2,239 +2,247 @@ use std::fmt::Display;
 
 use crate::Solvable;
 
-#[derive(Debug, Clone, Copy)]
-struct Openings {
+#[derive(Default)]
+struct Connections {
     left: bool,
     up: bool,
     right: bool,
     down: bool,
 }
 
-impl TryFrom<char> for Openings {
-    type Error = String;
-    fn try_from(value: char) -> Result<Self, Self::Error> {
-        let openings = match value {
-            '#' => Self {
-                left: false,
-                up: false,
-                right: false,
-                down: false,
-            },
-            '.' => Self {
-                left: true,
-                up: true,
-                right: true,
-                down: true,
-            },
-            '|' => Self {
-                left: false,
-                up: true,
-                right: false,
-                down: true,
-            },
-            '-' => Self {
-                left: true,
-                up: false,
-                right: true,
-                down: false,
-            },
-            'F' => Self {
-                left: false,
-                up: false,
-                right: true,
-                down: true,
-            },
-            '7' => Self {
-                left: true,
-                up: false,
-                right: false,
-                down: true,
-            },
-            'L' => Self {
-                left: false,
-                up: true,
-                right: true,
-                down: false,
-            },
-            'J' => Self {
-                left: true,
-                up: true,
-                right: false,
-                down: false,
-            },
-            _ => return Err(format!("unknown openings {}", value)),
-        };
-        Ok(openings)
-    }
-}
-
-impl Display for Openings {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let char = match (self.left, self.up, self.right, self.down) {
-            (false, false, false, false) => '#',
-            (true, true, true, true) => '.',
-            (false, true, false, true) => '|',
-            (true, false, true, false) => '-',
-            (false, false, true, true) => 'F',
-            (true, false, false, true) => '7',
-            (false, true, true, false) => 'L',
-            (true, true, false, false) => 'J',
-            _ => '?',
-        };
-        write!(f, "{}", char)
+impl From<&[Direction]> for Connections {
+    fn from(value: &[Direction]) -> Self {
+        let mut connection = Connections::default();
+        for dir in value {
+            match dir {
+                Direction::Left => connection.left = true,
+                Direction::Up => connection.up = true,
+                Direction::Right => connection.right = true,
+                Direction::Down => connection.down = true,
+            }
+        }
+        connection
     }
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Trace(Openings);
-
-impl Display for Trace {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
+enum Trace {
+    UpDown,
+    LeftRight,
+    DownRight,
+    DownLeft,
+    UpRight,
+    UpLeft,
 }
 
 impl TryFrom<char> for Trace {
     type Error = String;
     fn try_from(value: char) -> Result<Self, Self::Error> {
-        let openings = Openings::try_from(value)?;
-        Ok(Self(openings))
+        let trace = match value {
+            '|' => Self::UpDown,
+            '-' => Self::LeftRight,
+            'F' => Self::DownRight,
+            '7' => Self::DownLeft,
+            'L' => Self::UpRight,
+            'J' => Self::UpLeft,
+            _ => return Err(format!("failed to parse trace from {value}")),
+        };
+        Ok(trace)
+    }
+}
+
+impl Display for Trace {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let out = match self {
+            Self::UpDown => '|',
+            Self::LeftRight => '-',
+            Self::DownRight => 'F',
+            Self::DownLeft => '7',
+            Self::UpRight => 'L',
+            Self::UpLeft => 'J',
+        };
+        write!(f, "{out}")
     }
 }
 
 impl Trace {
-    fn from_openings(openings: Openings) -> Option<Self> {
-        if [openings.left, openings.up, openings.right, openings.down]
-            .iter()
-            .filter(|&&b| b)
-            .count()
-            == 2
-        {
-            Some(Self(openings))
-        } else {
-            None
+    fn print_time(&self) -> usize {
+        match self {
+            Self::UpDown => 2,
+            Self::LeftRight => 3,
+            Self::DownRight => 5,
+            Self::DownLeft => 7,
+            Self::UpRight => 11,
+            Self::UpLeft => 13,
         }
-    }
-    fn outgoing_connections(&self) -> Openings {
-        self.0
     }
 
-    fn base_print_time(&self) -> Result<usize, String> {
-        let openings = self.0;
-        match (openings.left, openings.up, openings.right, openings.down) {
-            (false, true, false, true) => Ok(2),
-            (true, false, true, false) => Ok(3),
-            (false, false, true, true) => Ok(5),
-            (true, false, false, true) => Ok(7),
-            (false, true, true, false) => Ok(11),
-            (true, true, false, false) => Ok(13),
-            _ => Err("unknown print time".to_string()),
+    fn connects_to(&self, dir: Direction) -> bool {
+        match (self, dir) {
+            (Self::UpDown, Direction::Left) => false,
+            (Self::UpDown, Direction::Up) => true,
+            (Self::UpDown, Direction::Right) => false,
+            (Self::UpDown, Direction::Down) => true,
+
+            (Self::LeftRight, Direction::Left) => true,
+            (Self::LeftRight, Direction::Up) => false,
+            (Self::LeftRight, Direction::Right) => true,
+            (Self::LeftRight, Direction::Down) => false,
+
+            (Self::DownRight, Direction::Left) => false,
+            (Self::DownRight, Direction::Up) => false,
+            (Self::DownRight, Direction::Right) => true,
+            (Self::DownRight, Direction::Down) => true,
+
+            (Self::DownLeft, Direction::Left) => true,
+            (Self::DownLeft, Direction::Up) => false,
+            (Self::DownLeft, Direction::Right) => false,
+            (Self::DownLeft, Direction::Down) => true,
+
+            (Self::UpRight, Direction::Left) => false,
+            (Self::UpRight, Direction::Up) => true,
+            (Self::UpRight, Direction::Right) => true,
+            (Self::UpRight, Direction::Down) => false,
+
+            (Self::UpLeft, Direction::Left) => true,
+            (Self::UpLeft, Direction::Up) => true,
+            (Self::UpLeft, Direction::Right) => false,
+            (Self::UpLeft, Direction::Down) => false,
         }
+    }
+
+    fn from_conns(conns: Connections) -> Option<Self> {
+        let trace = match (conns.left, conns.up, conns.right, conns.down) {
+            (false, true, false, true) => Self::UpDown,
+            (true, false, true, false) => Self::LeftRight,
+            (false, false, true, true) => Self::DownRight,
+            (true, false, false, true) => Self::DownLeft,
+            (false, true, true, false) => Self::UpRight,
+            (true, true, false, false) => Self::UpLeft,
+            _ => return None,
+        };
+        Some(trace)
     }
 }
 
 #[derive(Debug, Clone, Copy)]
-enum Occupied {
-    Obstruction(Openings),
+enum Tile {
+    Obstruction,
+    Damaged,
     Trace(Trace),
 }
 
-impl Display for Occupied {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Obstruction(openings) => write!(f, "{openings}"),
-            Self::Trace(trace) => write!(f, "{trace}"),
-        }
+impl TryFrom<char> for Tile {
+    type Error = String;
+    fn try_from(value: char) -> Result<Self, Self::Error> {
+        let tile = match value {
+            '#' => Self::Obstruction,
+            '.' => Self::Damaged,
+            other => Self::Trace(Trace::try_from(other)?),
+        };
+        Ok(tile)
     }
 }
 
-impl TryFrom<char> for Occupied {
-    type Error = String;
-    fn try_from(value: char) -> Result<Self, Self::Error> {
-        let occupied = match value {
-            '#' => Self::Obstruction(Openings::try_from(value)?),
-            _ => Self::Trace(Trace::try_from(value)?),
+impl Display for Tile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let out = match self {
+            Self::Obstruction => "#",
+            Self::Damaged => ".",
+            Self::Trace(trace) => &trace.to_string(),
         };
-        Ok(occupied)
+        write!(f, "{out}")
+    }
+}
+
+impl Tile {
+    fn print_time(&self) -> usize {
+        match self {
+            Self::Obstruction | Self::Damaged => 0,
+            Self::Trace(trace) => trace.print_time(),
+        }
+    }
+
+    fn is_damaged(&self) -> bool {
+        matches!(self, Self::Damaged)
+    }
+}
+
+impl From<Trace> for Tile {
+    fn from(value: Trace) -> Self {
+        Self::Trace(value)
     }
 }
 
 #[derive(Debug, Clone, Copy)]
-enum Slot {
-    Free(Openings),
-    Occupied(Occupied),
-}
-
-impl Display for Slot {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Free(openings) => write!(f, "{openings}"),
-            Self::Occupied(occupied) => write!(f, "{occupied}"),
-        }
-    }
-}
-
-impl TryFrom<char> for Slot {
-    type Error = String;
-    fn try_from(value: char) -> Result<Self, Self::Error> {
-        let slot = match value {
-            '.' => Self::Free(Openings::try_from(value)?),
-            _ => Self::Occupied(Occupied::try_from(value)?),
-        };
-        Ok(slot)
-    }
-}
-
-impl Slot {
-    fn from_trace(trace: Trace) -> Self {
-        Self::Occupied(Occupied::Trace(trace))
-    }
-
-    fn outgoing_connections(&self) -> Openings {
-        match self {
-            Self::Free(_) | Self::Occupied(Occupied::Obstruction(_)) => Openings {
-                left: false,
-                up: false,
-                right: false,
-                down: false,
-            },
-            Self::Occupied(Occupied::Trace(trace)) => trace.outgoing_connections(),
-        }
-    }
-
-    fn unblocked_directions(&self) -> Openings {
-        match self {
-            Self::Free(openings) => *openings,
-            Self::Occupied(_) => Openings {
-                left: false,
-                up: false,
-                right: false,
-                down: false,
-            },
-        }
-    }
-
-    fn is_free(&self) -> bool {
-        matches!(self, Self::Free(_))
-    }
-
-    fn get_trace(&self) -> Option<Trace> {
-        match self {
-            Self::Occupied(Occupied::Trace(trace)) => Some(*trace),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Pos {
+struct Position {
     row: usize,
     col: usize,
 }
 
-#[derive(Debug)]
+impl Display for Position {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "({},{})", self.row, self.col)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Direction {
+    Left,
+    Up,
+    Right,
+    Down,
+}
+
+impl Direction {
+    const ALL: &[Direction] = &[Self::Left, Self::Up, Self::Right, Self::Down];
+    fn opposite(self) -> Self {
+        match self {
+            Self::Left => Self::Right,
+            Self::Up => Self::Down,
+            Self::Right => Self::Left,
+            Self::Down => Self::Up,
+        }
+    }
+}
+
+enum Neighbor {
+    Edge,
+    Obstruction,
+    Damaged,
+    Trace(Trace),
+}
+
+impl From<Tile> for Neighbor {
+    fn from(value: Tile) -> Self {
+        match value {
+            Tile::Obstruction => Self::Obstruction,
+            Tile::Damaged => Self::Damaged,
+            Tile::Trace(trace) => Self::Trace(trace),
+        }
+    }
+}
+
+impl Neighbor {
+    fn connects_to(&self, dir: Direction) -> bool {
+        match self {
+            Self::Edge | Self::Obstruction | Self::Damaged => false,
+            Self::Trace(trace) => trace.connects_to(dir),
+        }
+    }
+
+    fn opens_to(&self, dir: Direction) -> bool {
+        match self {
+            Self::Edge | Self::Obstruction => false,
+            Self::Damaged => true,
+            Self::Trace(trace) => trace.connects_to(dir),
+        }
+    }
+}
+
+#[derive(Clone)]
 struct Mainboard {
-    slots: Vec<Vec<Slot>>,
+    tiles: Vec<Vec<Tile>>,
     n_rows: usize,
     n_cols: usize,
 }
@@ -242,130 +250,101 @@ struct Mainboard {
 impl TryFrom<&str> for Mainboard {
     type Error = String;
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        let slots = value
+        let tiles = value
             .split("\n")
             .map(|row| {
                 row.chars()
-                    .map(Slot::try_from)
-                    .collect::<Result<Vec<_>, String>>()
+                    .map(Tile::try_from)
+                    .collect::<Result<Vec<_>, _>>()
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let n_rows = slots.len();
-        let n_cols = slots[0].len();
+        let n_rows = tiles.len();
+        let n_cols = tiles
+            .first()
+            .ok_or(format!("failed to parse mainboard from {value}: empty"))?
+            .len();
         Ok(Self {
-            slots,
+            tiles,
             n_rows,
             n_cols,
         })
     }
 }
 
-impl Mainboard {
-    fn iter(&self) -> impl Iterator<Item = (Pos, &Slot)> {
-        self.slots.iter().enumerate().flat_map(|(i_row, row)| {
-            row.iter().enumerate().map(move |(i_col, slot)| {
-                (
-                    Pos {
-                        row: i_row,
-                        col: i_col,
-                    },
-                    slot,
-                )
-            })
-        })
-    }
-
-    fn left(&self, pos: Pos) -> Option<Pos> {
-        pos.col.checked_sub(1).map(|col| Pos { row: pos.row, col })
-    }
-
-    fn up(&self, pos: Pos) -> Option<Pos> {
-        pos.row.checked_sub(1).map(|row| Pos { row, col: pos.col })
-    }
-
-    fn right(&self, pos: Pos) -> Option<Pos> {
-        let col = pos.col + 1;
-        if col == self.n_cols {
-            return None;
-        }
-        Some(Pos { row: pos.row, col })
-    }
-
-    fn down(&self, pos: Pos) -> Option<Pos> {
-        let row = pos.row + 1;
-        if row == self.n_rows {
-            return None;
-        }
-        Some(Pos { row, col: pos.col })
-    }
-
-    fn get(&self, pos: Pos) -> Slot {
-        self.slots[pos.row][pos.col]
-    }
-
-    fn connects_to(&self, pos: Pos) -> Openings {
-        let (mut left, mut up, mut right, mut down) = (false, false, false, false);
-        if let Some(left_neighbor) = self.left(pos) {
-            left = self.get(left_neighbor).outgoing_connections().right
-        }
-        if let Some(up_neigbor) = self.up(pos) {
-            up = self.get(up_neigbor).outgoing_connections().down
-        }
-        if let Some(right_neighbor) = self.right(pos) {
-            right = self.get(right_neighbor).outgoing_connections().left
-        }
-        if let Some(down_neighbor) = self.down(pos) {
-            down = self.get(down_neighbor).outgoing_connections().up
-        }
-        Openings {
-            left,
-            up,
-            right,
-            down,
-        }
-    }
-
-    fn opens_to(&self, pos: Pos) -> Openings {
-        let Openings {
-            mut left,
-            mut up,
-            mut right,
-            mut down,
-        } = self.connects_to(pos);
-        if !left && let Some(left_neighbor) = self.left(pos) {
-            left = self.get(left_neighbor).unblocked_directions().right
-        }
-        if !up && let Some(up_neighbor) = self.up(pos) {
-            up = self.get(up_neighbor).unblocked_directions().down
-        }
-        if !right && let Some(right_neighbor) = self.right(pos) {
-            right = self.get(right_neighbor).unblocked_directions().left
-        }
-        if !down && let Some(down_neighbor) = self.down(pos) {
-            down = self.get(down_neighbor).unblocked_directions().up
-        }
-        Openings {
-            left,
-            up,
-            right,
-            down,
-        }
-    }
-
-    fn insert_trace(&mut self, pos: Pos, trace: Trace) {
-        self.slots[pos.row][pos.col] = Slot::from_trace(trace)
-    }
-}
-
 impl Display for Mainboard {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let out = self
-            .slots
+            .tiles
             .iter()
-            .map(|row| row.iter().map(|slot| slot.to_string()).collect::<String>())
+            .map(|row| row.iter().map(|tile| tile.to_string()).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n");
         write!(f, "{out}")
+    }
+}
+
+impl Mainboard {
+    fn print_time(&self) -> usize {
+        self.tiles
+            .iter()
+            .enumerate()
+            .flat_map(|(row, row_tiles)| {
+                row_tiles.iter().enumerate().map(move |(col, tile)| {
+                    let position_factor = 1 + row + col * 1000;
+                    tile.print_time() * position_factor
+                })
+            })
+            .sum()
+    }
+
+    fn iter_pos(&self) -> impl Iterator<Item = Position> {
+        (0..self.n_rows).flat_map(|row| (0..self.n_cols).map(move |col| Position { row, col }))
+    }
+
+    fn get(&self, pos: Position) -> Option<&Tile> {
+        self.tiles.get(pos.row).and_then(|row| row.get(pos.col))
+    }
+
+    fn replace(&mut self, pos: Position, new: Tile) -> Option<Tile> {
+        let row = self.tiles.get_mut(pos.row)?;
+        let slot = row.get_mut(pos.col)?;
+        let previous = *slot;
+        *slot = new;
+        Some(previous)
+    }
+
+    fn neighbor(&self, pos: Position, dir: Direction) -> Neighbor {
+        let out_of_bounds = match (&dir, pos) {
+            (Direction::Left, Position { col, .. }) => col == 0,
+            (Direction::Up, Position { row, .. }) => row == 0,
+            (Direction::Right, Position { col, .. }) => col + 1 == self.n_cols,
+            (Direction::Down, Position { row, .. }) => row + 1 == self.n_rows,
+        };
+        if out_of_bounds {
+            return Neighbor::Edge;
+        }
+        let neighbor_pos = match dir {
+            Direction::Left => Position {
+                row: pos.row,
+                col: pos.col - 1,
+            },
+            Direction::Up => Position {
+                row: pos.row - 1,
+                col: pos.col,
+            },
+            Direction::Right => Position {
+                row: pos.row,
+                col: pos.col + 1,
+            },
+            Direction::Down => Position {
+                row: pos.row + 1,
+                col: pos.col,
+            },
+        };
+        match self.get(neighbor_pos) {
+            Some(neighbor_tile) => Neighbor::from(*neighbor_tile),
+            None => Neighbor::Edge,
+        }
     }
 }
 
@@ -375,33 +354,49 @@ pub(crate) struct Puzzle;
 impl Solvable for Puzzle {
     fn first(&self, input: &str) -> Result<String, String> {
         let mut mainboard = Mainboard::try_from(input)?;
+        let positions = mainboard.iter_pos().collect::<Vec<_>>();
         let mut changed = true;
         while changed {
-            let mut updates = Vec::new();
-            for (pos, _) in mainboard.iter().filter(|(_, slot)| slot.is_free()) {
-                if let Some(trace) = Trace::from_openings(mainboard.connects_to(pos)) {
-                    updates.push((pos, trace));
+            changed = false;
+            for pos in positions.iter() {
+                let tile = mainboard
+                    .get(*pos)
+                    .ok_or(format!("failed to get tile at {pos}"))?;
+                if !tile.is_damaged() {
+                    continue;
                 }
-                if let Some(trace) = Trace::from_openings(mainboard.opens_to(pos)) {
-                    updates.push((pos, trace));
+                let neighbors = Direction::ALL
+                    .iter()
+                    .map(|dir| (dir, mainboard.neighbor(*pos, *dir)))
+                    .collect::<Vec<_>>();
+                let connections = neighbors
+                    .iter()
+                    .filter_map(|&(dir, ref neighbor)| {
+                        neighbor.connects_to(dir.opposite()).then_some(*dir)
+                    })
+                    .collect::<Vec<_>>();
+                if let Some(trace) = Trace::from_conns(connections.as_slice().into()) {
+                    mainboard
+                        .replace(*pos, trace.into())
+                        .ok_or(format!("failed to replace tile at {pos}"))?;
+                    changed = true;
+                    continue;
+                };
+                let openings = neighbors
+                    .iter()
+                    .filter_map(|&(dir, ref neighbor)| {
+                        neighbor.opens_to(dir.opposite()).then_some(*dir)
+                    })
+                    .collect::<Vec<_>>();
+                if let Some(trace) = Trace::from_conns(openings.as_slice().into()) {
+                    mainboard
+                        .replace(*pos, trace.into())
+                        .ok_or(format!("failed to replace tile at {pos}"))?;
+                    changed = true
                 }
-            }
-            if updates.is_empty() {
-                changed = false;
-            }
-            for (pos, trace) in updates {
-                mainboard.insert_trace(pos, trace);
             }
         }
-        let mut print_time = 0;
-        for (pos, trace) in mainboard
-            .iter()
-            .filter_map(|(pos, slot)| slot.get_trace().map(|trace| (pos, trace)))
-        {
-            let position_factor = 1 + pos.row + pos.col * 1000;
-            print_time += position_factor * trace.base_print_time()?;
-        }
-        Ok(format!("{print_time}"))
+        Ok(mainboard.print_time().to_string())
     }
 
     fn second(&self, _input: &str) -> Result<String, String> {
