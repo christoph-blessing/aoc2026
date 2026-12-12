@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{collections::VecDeque, fmt::Display};
 
 use crate::Solvable;
 
@@ -22,6 +22,68 @@ impl From<&[Direction]> for Connections {
             }
         }
         connection
+    }
+}
+
+impl From<&Trace> for Connections {
+    fn from(value: &Trace) -> Self {
+        match value {
+            Trace::UpDown => Self {
+                left: false,
+                up: true,
+                right: false,
+                down: true,
+            },
+            Trace::LeftRight => Self {
+                left: true,
+                up: false,
+                right: true,
+                down: false,
+            },
+            Trace::DownRight => Self {
+                left: false,
+                up: false,
+                right: true,
+                down: true,
+            },
+            Trace::DownLeft => Self {
+                left: true,
+                up: false,
+                right: false,
+                down: true,
+            },
+            Trace::UpRight => Self {
+                left: false,
+                up: true,
+                right: true,
+                down: false,
+            },
+            Trace::UpLeft => Self {
+                left: true,
+                up: true,
+                right: false,
+                down: false,
+            },
+        }
+    }
+}
+
+impl Connections {
+    fn as_directions(&self) -> Vec<Direction> {
+        let mut directions = vec![];
+        if self.left {
+            directions.push(Direction::Left);
+        }
+        if self.up {
+            directions.push(Direction::Up);
+        }
+        if self.right {
+            directions.push(Direction::Right);
+        }
+        if self.down {
+            directions.push(Direction::Down);
+        }
+        directions
     }
 }
 
@@ -166,6 +228,17 @@ impl Tile {
     fn is_damaged(&self) -> bool {
         matches!(self, Self::Damaged)
     }
+
+    fn is_trace(&self) -> bool {
+        matches!(self, Self::Trace(_))
+    }
+
+    fn as_trace(&self) -> Option<&Trace> {
+        match self {
+            Self::Trace(trace) => Some(trace),
+            _ => None,
+        }
+    }
 }
 
 impl From<Trace> for Tile {
@@ -174,7 +247,7 @@ impl From<Trace> for Tile {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Position {
     row: usize,
     col: usize,
@@ -186,12 +259,44 @@ impl Display for Position {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+impl Position {
+    fn is_neighbor(&self, other: Self) -> bool {
+        if self.row == other.row {
+            if self.col > other.col {
+                self.col - other.col == 1
+            } else {
+                other.col - self.col == 1
+            }
+        } else if self.col == other.col {
+            if self.row > other.row {
+                self.row - other.row == 1
+            } else {
+                other.row - self.row == 1
+            }
+        } else {
+            false
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Direction {
     Left,
     Up,
     Right,
     Down,
+}
+
+impl Display for Direction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let out = match self {
+            Self::Left => "←",
+            Self::Up => "↑",
+            Self::Right => "→",
+            Self::Down => "↓",
+        };
+        write!(f, "{out}")
+    }
 }
 
 impl Direction {
@@ -313,7 +418,7 @@ impl Mainboard {
         Some(previous)
     }
 
-    fn neighbor(&self, pos: Position, dir: Direction) -> Neighbor {
+    fn neighbor_pos(&self, pos: Position, dir: Direction) -> Option<Position> {
         let out_of_bounds = match (&dir, pos) {
             (Direction::Left, Position { col, .. }) => col == 0,
             (Direction::Up, Position { row, .. }) => row == 0,
@@ -321,7 +426,7 @@ impl Mainboard {
             (Direction::Down, Position { row, .. }) => row + 1 == self.n_rows,
         };
         if out_of_bounds {
-            return Neighbor::Edge;
+            return None;
         }
         let neighbor_pos = match dir {
             Direction::Left => Position {
@@ -341,10 +446,116 @@ impl Mainboard {
                 col: pos.col,
             },
         };
+        Some(neighbor_pos)
+    }
+
+    fn neighbor(&self, pos: Position, dir: Direction) -> Neighbor {
+        let neighbor_pos = match self.neighbor_pos(pos, dir) {
+            Some(pos) => pos,
+            None => return Neighbor::Edge,
+        };
         match self.get(neighbor_pos) {
             Some(neighbor_tile) => Neighbor::from(*neighbor_tile),
             None => Neighbor::Edge,
         }
+    }
+
+    fn trace_path(&self, initial_pos: Position, initial_dir: Direction) -> Result<Path, String> {
+        let mut current_pos = initial_pos;
+        let mut current_dir = initial_dir;
+        let mut path = Path::new(current_pos);
+
+        loop {
+            let neighbor_pos = self.neighbor_pos(current_pos, current_dir).ok_or(format!(
+                "failed to get position {current_dir} of {current_pos}"
+            ))?;
+            let neighbor_tile = self.get(neighbor_pos).ok_or(format!(
+                "failed to get {current_dir} neighbor of {current_pos}"
+            ))?;
+            let neighbor_trace = match neighbor_tile.as_trace() {
+                Some(trace) => trace,
+                None => break,
+            };
+            if path.push_back(neighbor_pos).is_err() {
+                break;
+            };
+            current_pos = neighbor_pos;
+            current_dir = Connections::from(neighbor_trace)
+                .as_directions()
+                .into_iter()
+                .find(|&dir| dir != current_dir.opposite())
+                .ok_or(format!("failed to get direction of {current_pos}"))?;
+        }
+
+        Ok(path)
+    }
+}
+
+enum PathError {
+    Duplicate(Position),
+    SeedMismatch(Position, Position),
+}
+
+impl From<PathError> for String {
+    fn from(value: PathError) -> Self {
+        match value {
+            PathError::Duplicate(pos) => format!("path already contains position {pos}"),
+            PathError::SeedMismatch(seed1, seed2) => {
+                format!("path halves have different seeds ({seed1} vs. {seed2})")
+            }
+        }
+    }
+}
+
+struct Path(VecDeque<Position>);
+
+impl Path {
+    fn new(start: Position) -> Self {
+        Self(VecDeque::from([start]))
+    }
+
+    fn push_back(&mut self, pos: Position) -> Result<(), PathError> {
+        if self.0.contains(&pos) {
+            return Err(PathError::Duplicate(pos));
+        }
+        self.0.push_back(pos);
+        Ok(())
+    }
+
+    fn front(&self) -> Position {
+        *self.0.back().unwrap()
+    }
+
+    fn back(&self) -> Position {
+        *self.0.front().unwrap()
+    }
+
+    fn from_halves(backward: Path, forward: Path) -> Result<Self, PathError> {
+        let backward_seed = backward.back();
+        let forward_seed = forward.back();
+        if backward_seed != forward_seed {
+            return Err(PathError::SeedMismatch(backward_seed, forward_seed));
+        }
+        Ok(Self(
+            backward
+                .0
+                .into_iter()
+                .rev()
+                .chain(forward.0.into_iter().skip(1))
+                .collect(),
+        ))
+    }
+}
+
+impl Display for Path {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let out = self
+            .0
+            .iter()
+            .map(|pos| pos.to_string())
+            .collect::<Vec<_>>()
+            .join(" -> ");
+        write!(f, "{out}")
     }
 }
 
@@ -399,8 +610,36 @@ impl Solvable for Puzzle {
         Ok(mainboard.print_time().to_string())
     }
 
-    fn second(&self, _input: &str) -> Result<String, String> {
-        todo!()
+    fn second(&self, input: &str) -> Result<String, String> {
+        let mainboard = Mainboard::try_from(input)?;
+        println!("{mainboard}");
+        let (initial_pos, start_trace) = mainboard
+            .iter_pos()
+            .flat_map(|pos| {
+                mainboard
+                    .get(pos)
+                    .and_then(|tile| tile.as_trace())
+                    .map(|trace| (pos, trace))
+            })
+            .next()
+            .ok_or("failed to find trace start")?;
+        let start_dirs = Connections::from(start_trace).as_directions();
+        let (forward_dir, backward_dir) = match start_dirs.as_slice() {
+            [forward_dir, backward_dir] => (*forward_dir, *backward_dir),
+            _ => {
+                return Err(format!(
+                    "expected two path tracing directions, got {}",
+                    start_dirs.len()
+                ));
+            }
+        };
+
+        let path = Path::from_halves(
+            mainboard.trace_path(initial_pos, backward_dir)?,
+            mainboard.trace_path(initial_pos, forward_dir)?,
+        )?;
+        println!("{path}");
+        Ok("hello".to_string())
     }
 }
 
