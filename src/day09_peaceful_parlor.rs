@@ -1,4 +1,4 @@
-use std::{collections::VecDeque, fmt::Display};
+use std::{collections::VecDeque, fmt::Display, iter};
 
 use crate::Solvable;
 
@@ -277,6 +277,27 @@ impl Position {
             false
         }
     }
+
+    fn get_neighbor(&self, dir: Direction) -> Position {
+        match dir {
+            Direction::Left => Self {
+                row: self.row,
+                col: self.col - 1,
+            },
+            Direction::Up => Self {
+                row: self.row - 1,
+                col: self.col,
+            },
+            Direction::Right => Self {
+                row: self.row,
+                col: self.col + 1,
+            },
+            Direction::Down => Self {
+                row: self.row + 1,
+                col: self.col,
+            },
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -463,7 +484,7 @@ impl Mainboard {
     fn trace_path(&self, initial_pos: Position, initial_dir: Direction) -> Result<Path, String> {
         let mut current_pos = initial_pos;
         let mut current_dir = initial_dir;
-        let mut path = Path::new(current_pos);
+        let mut path = Path::new(current_pos, current_dir);
 
         loop {
             let neighbor_pos = self.neighbor_pos(current_pos, current_dir).ok_or(format!(
@@ -476,21 +497,21 @@ impl Mainboard {
                 Some(trace) => trace,
                 None => break,
             };
-            if path.push_back(neighbor_pos).is_err() {
-                break;
-            };
-            current_pos = neighbor_pos;
-            current_dir = Connections::from(neighbor_trace)
+            let neighbor_dir = Connections::from(neighbor_trace)
                 .as_directions()
                 .into_iter()
                 .find(|&dir| dir != current_dir.opposite())
                 .ok_or(format!("failed to get direction of {current_pos}"))?;
+            path.push(neighbor_dir);
+            current_pos = neighbor_pos;
+            current_dir = neighbor_dir;
         }
 
         Ok(path)
     }
 }
 
+#[derive(Debug)]
 enum PathError {
     Duplicate(Position),
     SeedMismatch(Position, Position),
@@ -507,50 +528,69 @@ impl From<PathError> for String {
     }
 }
 
-struct Path(VecDeque<Position>);
+#[derive(Debug, PartialEq)]
+struct Path {
+    dirs: VecDeque<Direction>,
+    start_pos: Position,
+}
 
 impl Path {
-    fn new(start: Position) -> Self {
-        Self(VecDeque::from([start]))
+    fn new(start_pos: Position, start_dir: Direction) -> Self {
+        Self {
+            dirs: VecDeque::from([start_dir]),
+            start_pos,
+        }
     }
 
-    fn push_back(&mut self, pos: Position) -> Result<(), PathError> {
-        if self.0.contains(&pos) {
-            return Err(PathError::Duplicate(pos));
-        }
-        self.0.push_back(pos);
-        Ok(())
+    fn iter(&self) -> impl Iterator<Item = Position> {
+        let moves = self.dirs.range(..self.dirs.len() - 1);
+        iter::once(self.start_pos).chain(moves.scan(self.start_pos, |pos, &dir| {
+            *pos = pos.get_neighbor(dir);
+            Some(*pos)
+        }))
+    }
+
+    fn push(&mut self, dir: Direction) {
+        self.dirs.push_back(dir);
     }
 
     fn front(&self) -> Position {
-        *self.0.back().unwrap()
+        self.iter().last().unwrap()
     }
 
     fn back(&self) -> Position {
-        *self.0.front().unwrap()
+        self.start_pos
+    }
+
+    fn reverse(self) -> Path {
+        todo!()
     }
 
     fn from_halves(backward: Path, forward: Path) -> Result<Self, PathError> {
+        println!("bw: {backward}");
+        println!("fw: {forward}");
         let backward_seed = backward.back();
         let forward_seed = forward.back();
         if backward_seed != forward_seed {
             return Err(PathError::SeedMismatch(backward_seed, forward_seed));
         }
-        Ok(Self(
-            backward
-                .0
-                .into_iter()
-                .rev()
-                .chain(forward.0.into_iter().skip(1))
-                .collect(),
-        ))
+        let start_pos = backward.front();
+        println!("start: {start_pos}");
+        let dirs = backward
+            .dirs
+            .into_iter()
+            .rev()
+            .map(|dir| dir.opposite())
+            .chain(forward.dirs.into_iter())
+            .collect();
+        println!("dirs: {dirs:?}");
+        Ok(Self { dirs, start_pos })
     }
 }
 
 impl Display for Path {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let out = self
-            .0
             .iter()
             .map(|pos| pos.to_string())
             .collect::<Vec<_>>()
@@ -645,7 +685,7 @@ impl Solvable for Puzzle {
 
 #[cfg(test)]
 mod tests {
-    use super::{Puzzle, Solvable};
+    use super::*;
 
     #[test]
     fn part1_answer_is_correct() {
@@ -653,5 +693,52 @@ mod tests {
         let answer = std::fs::read_to_string("inputs/day09/part1.txt").unwrap();
         let puzzle = Puzzle {};
         assert_eq!(puzzle.first(input.trim()), Ok(answer.trim().to_string()))
+    }
+
+    #[test]
+    fn path_is_correctly_traced() {
+        let input = "F--7\n\
+                     ...|\n\
+                     ..-J";
+        let mainboard = Mainboard::try_from(input).unwrap();
+        let start_pos = Position { row: 0, col: 0 };
+        let path = mainboard.trace_path(start_pos, Direction::Right).unwrap();
+        let positions = path.iter().collect::<Vec<Position>>();
+        assert_eq!(
+            positions,
+            vec![
+                Position { row: 0, col: 0 },
+                Position { row: 0, col: 1 },
+                Position { row: 0, col: 2 },
+                Position { row: 0, col: 3 },
+                Position { row: 1, col: 3 },
+                Position { row: 2, col: 3 },
+                Position { row: 2, col: 2 },
+            ]
+        )
+    }
+
+    #[test]
+    fn path_is_correctly_reversed() {
+        let input = "F--7\n\
+                     ...|\n\
+                     ..-J";
+        let mainboard = Mainboard::try_from(input).unwrap();
+        let start_pos = Position { row: 0, col: 0 };
+        let path = mainboard.trace_path(start_pos, Direction::Right).unwrap();
+        let reversed = path.reverse();
+        let positions = reversed.iter().collect::<Vec<Position>>();
+        assert_eq!(
+            positions,
+            vec![
+                Position { row: 2, col: 2 },
+                Position { row: 2, col: 3 },
+                Position { row: 1, col: 3 },
+                Position { row: 0, col: 3 },
+                Position { row: 0, col: 2 },
+                Position { row: 0, col: 1 },
+                Position { row: 0, col: 0 },
+            ]
+        )
     }
 }
